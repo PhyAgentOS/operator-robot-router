@@ -45,10 +45,13 @@ Outputs:
 - `<output_id>` per `image_routes` entry, e.g. `image/primary`, `depth/primary`: the exact
   Arrow object received on the input edge, with `metadata` preserved.
 
-`STOP` and `ERROR` events stop the node loop cleanly; a malformed or unknown payload is
-logged and skipped without terminating the dataflow.
+`STOP` exits cleanly (`0`) and `ERROR` stops the node loop with exit code `1`;
+`INPUT_CLOSED` on a sub-robot `state_input` evicts its cached state; a malformed or unknown
+input payload is logged and skipped without terminating the dataflow.
 
 ## Configuration
+
+See [config.example.yaml](config.example.yaml) for a fully annotated configuration template.
 
 ```yaml
 sub_robots:
@@ -145,8 +148,7 @@ The unit tests use a fake Dora node, so they need no dataflow daemon and no hard
 
 ## Version 2.0 notes
 
-- Forge 2 dependency baseline: `dora-rs>=1.0.1,<2`, `forge-msgs>=2.1.0,<3`,
-  `forge-common>=2.1.0,<3`.
+- Forge 2 dependency baseline: `dora-rs>=1.0.1,<2`, `forge-msgs>=2.1.0,<3`, `pyarrow>=14.0`, `pyyaml>=6.0`.
 - New relative to 1.x: `velocity`/`effort` aggregation, arbitrary `action/*` inputs, and
   bilingual documentation.
 - Hardware acceptance (real dual-Piper dataflow) is not covered by these unit tests.

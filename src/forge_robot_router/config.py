@@ -35,7 +35,7 @@ _SUB_ROBOT_FIELDS = frozenset({"state_input", "action_output", "joint_map", "joi
 
 
 def _required_text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value:
+    if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{label} must be a non-empty string")
     return value
 
@@ -58,10 +58,9 @@ def _require_unique(values: Sequence[str], label: str) -> None:
 class SubRobotConfig:
     """One sub-robot: where its state arrives and where its sparse actions go.
 
-    ``joint_map`` maps a sub-robot local joint name (``joint1``, ``gripper`` as
-    emitted by ``piper_safe``) onto the global ``proprio_state`` joint name
-    (``right_joint1``, ``right_gripper``). Insertion order defines the aggregated
-    global joint order.
+    ``joint_map`` maps a sub-robot local joint name (such as ``joint1``) onto
+    the global ``proprio_state`` joint name (such as ``right_joint1``).
+    Insertion order defines the aggregated global joint order.
     """
 
     sub_robot_id: str
@@ -165,6 +164,26 @@ class RouterConfig:
                 output_id, f"image_routes.{input_id}"
             )
         _require_unique(list(image_routes.values()), "image_routes output ids")
+
+        state_inputs = [sub_robot.state_input for sub_robot in sub_robots.values()]
+        _require_unique(
+            [*state_inputs, *action_input_names, *image_routes.keys()],
+            "router input ports",
+        )
+        if self.allow_prefix_action_inputs:
+            for port in (*state_inputs, *image_routes.keys()):
+                if port == DEFAULT_ACTION_INPUT or port.startswith(ACTION_INPUT_PREFIX):
+                    raise ValueError(
+                        f"router input port {port!r} collides with action/* inputs"
+                    )
+        _require_unique(
+            [
+                self.proprio_output,
+                *(sub_robot.action_output for sub_robot in sub_robots.values()),
+                *image_routes.values(),
+            ],
+            "router output ports",
+        )
 
         object.__setattr__(self, "sub_robots", sub_robots)
         object.__setattr__(self, "action_inputs", action_input_names)

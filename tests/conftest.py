@@ -1,9 +1,8 @@
 """Shared fixtures for the Forge robot router unit tests.
 
-The dual Piper layout mirrors ``profiles/piper_dual``: two ``piper_safe`` sub-robots
-whose local joints ``joint1..joint6``/``gripper`` are aggregated onto the global
-``proprio_state`` names ``right_joint1..right_gripper`` and
-``left_joint1..left_gripper``.
+The dual-arm fixture models two 7-DOF sub-robots whose local joints
+``joint1..joint6``/``gripper`` are aggregated onto the global ``proprio_state``
+names ``right_joint1..right_gripper`` and ``left_joint1..left_gripper``.
 """
 
 from __future__ import annotations

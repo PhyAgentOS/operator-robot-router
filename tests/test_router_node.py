@@ -346,3 +346,123 @@ def test_rejects_negative_staleness(dual_piper_settings: dict[str, Any]) -> None
 
     with pytest.raises(ValueError, match="finite and non-negative"):
         router_config_from_mapping(settings)
+
+
+def test_root_config_example_yaml_loads_cleanly() -> None:
+    root = Path(__file__).resolve().parent.parent
+    config = load_config(root / "config.example.yaml")
+
+    assert list(config.sub_robots) == ["right_arm", "left_arm"]
+    assert config.proprio_output == "proprio_state"
+    assert config.action_inputs == ("action",)
+    assert config.allow_prefix_action_inputs is True
+    assert config.require_all_sub_robots_before_publish is True
+    assert config.max_sub_robot_stale_ms == 500.0
+    assert "cam_primary/color" in config.image_routes
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"proprio_output": "   "},
+        {"action_inputs": ["\t"]},
+        {"image_routes": {"  ": "image/primary"}},
+        {"image_routes": {"cam_primary/color": "  "}},
+    ],
+)
+def test_rejects_whitespace_only_strings(
+    dual_piper_settings: dict[str, Any],
+    override: dict[str, Any],
+) -> None:
+    settings = {**dual_piper_settings, **override}
+
+    with pytest.raises(ValueError, match="non-empty string"):
+        router_config_from_mapping(settings)
+
+
+def test_rejects_input_and_output_port_collisions(
+    dual_piper_settings: dict[str, Any],
+) -> None:
+    state_action_collision = {
+        **dual_piper_settings,
+        "action_inputs": ["right_piper/state"],
+    }
+    with pytest.raises(ValueError, match="router input ports must be unique"):
+        router_config_from_mapping(state_action_collision)
+
+    state_image_collision = {
+        **dual_piper_settings,
+        "image_routes": {"right_piper/state": "image/primary"},
+    }
+    with pytest.raises(ValueError, match="router input ports must be unique"):
+        router_config_from_mapping(state_image_collision)
+
+    action_image_collision = {
+        **dual_piper_settings,
+        "allow_prefix_action_inputs": False,
+        "action_inputs": ["cam_primary/color"],
+    }
+    with pytest.raises(ValueError, match="router input ports must be unique"):
+        router_config_from_mapping(action_image_collision)
+
+    prefix_collision = {
+        **dual_piper_settings,
+        "image_routes": {"action/camera": "image/primary"},
+    }
+    with pytest.raises(ValueError, match="collides with action/\\* inputs"):
+        router_config_from_mapping(prefix_collision)
+
+    proprio_action_collision = {
+        **dual_piper_settings,
+        "proprio_output": "right_piper/action",
+    }
+    with pytest.raises(ValueError, match="router output ports must be unique"):
+        router_config_from_mapping(proprio_action_collision)
+
+    action_image_out_collision = {
+        **dual_piper_settings,
+        "image_routes": {"cam_primary/color": "right_piper/action"},
+    }
+    with pytest.raises(ValueError, match="router output ports must be unique"):
+        router_config_from_mapping(action_image_out_collision)
+
+
+def test_runner_returns_exit_code_one_on_error(
+    dual_piper_config: RouterConfig,
+) -> None:
+    node = FakeNode([{"type": "ERROR", "error": "daemon vanished"}])
+
+    exit_code = run_dora_router_node(
+        dual_piper_config, node_factory=lambda: node, clock=lambda: 0
+    )
+
+    assert exit_code == 1
+
+
+def test_input_closed_evicts_sub_robot_state(router: RobotRouterNode) -> None:
+    node = FakeNode()
+    router.handle_event(node, _input("right_piper/state", _state().to_arrow()), 0)
+    router.handle_event(node, _input("left_piper/state", _state(10.0).to_arrow()), 0)
+    assert len(node.sent) == 1
+    assert router.state_handler.has_sample("right_piper") is True
+
+    closed = {"type": "INPUT_CLOSED", "id": "right_piper/state"}
+    assert router.handle_event(node, closed, 1) is True
+    assert router.state_handler.has_sample("right_piper") is False
+
+    router.handle_event(node, _input("left_piper/state", _state(20.0).to_arrow()), 2)
+    assert len(node.sent) == 1
+
+
+def test_send_output_failure_propagates_unswallowed(
+    router: RobotRouterNode,
+) -> None:
+    class FailingNode(FakeNode):
+        def send_output(self, output_id: str, value: Any, **kwargs: Any) -> None:
+            raise ValueError(f"transport broken on {output_id}")
+
+    node = FailingNode()
+    command = JointCommand(name=["right_joint1"], position=[0.1])
+
+    with pytest.raises(ValueError, match="transport broken on right_piper/action"):
+        router.handle_event(node, _input("action", command.to_arrow()), 0)

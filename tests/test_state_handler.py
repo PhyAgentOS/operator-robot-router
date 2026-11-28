@@ -1,4 +1,4 @@
-"""Unit tests for the ``proprio_state`` aggregation contract (M1 section 2.1)."""
+"""Unit tests for the ``proprio_state`` aggregation contract."""
 
 from __future__ import annotations
 
@@ -228,3 +228,52 @@ def test_reset_forgets_every_sample(state_handler: StateHandler) -> None:
 
     assert state_handler.has_sample("right_piper") is False
     assert state_handler.update_and_build("right_piper", _piper_state(), 1) is None
+
+
+def test_evict_forgets_only_target_sub_robot(state_handler: StateHandler) -> None:
+    state_handler.update_and_build("right_piper", _piper_state(), 0)
+    state_handler.update_and_build("left_piper", _piper_state(10.0), 0)
+
+    state_handler.evict("right_piper")
+    state_handler.evict("unknown")
+
+    assert state_handler.has_sample("right_piper") is False
+    assert state_handler.has_sample("left_piper") is True
+    assert state_handler.update_and_build("left_piper", _piper_state(20.0), 1) is None
+
+
+def test_empty_position_is_rejected_without_caching(
+    state_handler: StateHandler,
+) -> None:
+    empty_pos = JointState(name=list(LOCAL_JOINTS), position=[])
+
+    with pytest.raises(ValueError, match="non-empty position"):
+        state_handler.update_and_build("right_piper", empty_pos, 0)
+
+    assert state_handler.has_sample("right_piper") is False
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize("channel", ["position", "velocity", "effort"])
+def test_non_finite_state_channels_are_rejected_without_poisoning_cache(
+    state_handler: StateHandler,
+    channel: str,
+    bad_value: float,
+) -> None:
+    state_handler.update_and_build("right_piper", _piper_state(0.0), 0)
+
+    values = [0.1] * len(LOCAL_JOINTS)
+    values[2] = bad_value
+    kwargs: dict[str, Any] = {
+        "name": list(LOCAL_JOINTS),
+        "position": _piper_positions(5.0),
+    }
+    kwargs[channel] = values
+    corrupted = JointState.model_construct(**kwargs)
+
+    with pytest.raises(ValueError, match="non-finite"):
+        state_handler.update_and_build("right_piper", corrupted, 1)
+
+    aggregated = state_handler.update_and_build("left_piper", _piper_state(10.0), 2)
+    assert aggregated is not None
+    assert aggregated.position[:7] == pytest.approx(_piper_positions(0.0))

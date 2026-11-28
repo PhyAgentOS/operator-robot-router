@@ -25,7 +25,7 @@ jobs:
       - name: Verify CLI
         run: uv run forge-robot-router --help
       - name: Import Forge packages
-        run: PYTHONPATH=src uv run python -c "import forge_common, forge_msgs, forge_robot_router"
+        run: uv run python -c "import forge_msgs, forge_robot_router"
       - name: Lint
         run: uv run ruff check .
       - name: License and public-tree checks

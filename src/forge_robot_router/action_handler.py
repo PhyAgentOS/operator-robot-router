@@ -1,18 +1,21 @@
 """Sparse ``JointCommand`` fan-out for the Forge robot router.
 
-A global joint command (``right_joint1`` ... ``left_gripper``) is sliced into one sparse
-command per owning sub-robot, using that sub-robot's local joint names. Sub-robots that
-own none of the targeted joints are not emitted at all: the router never invents a
-command for an arm it was not asked to move.
+A global joint command is sliced into one sparse command per owning sub-robot,
+using that sub-robot's local joint names. Sub-robots that own none of the
+targeted joints are not emitted at all: the router never invents a command for
+an arm it was not asked to move.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 
 from forge_msgs import JointCommand
 
 from .config import RouterConfig
+
+_COMMAND_CHANNELS = ("position", "velocity", "effort", "kp", "kd")
 
 
 def _slice_channel(values: Sequence[float], indices: Sequence[int]) -> list[float]:
@@ -38,12 +41,20 @@ class ActionHandler:
         """Return ``{sub_robot.action_output: sparse sub command}``.
 
         Raises:
-            ValueError: the command targets a joint no sub-robot owns.
+            ValueError: the command targets an unknown joint or contains
+                non-finite channel values.
         """
 
         unknown = sorted({name for name in cmd.name if name not in self._owners})
         if unknown:
             raise ValueError(f"JointCommand targets unknown joints: {unknown}")
+
+        for channel_name in _COMMAND_CHANNELS:
+            channel = getattr(cmd, channel_name)
+            if any(not math.isfinite(float(value)) for value in channel):
+                raise ValueError(
+                    f"JointCommand.{channel_name} contains non-finite value"
+                )
 
         indices_by_sub_robot: dict[str, list[int]] = {}
         for index, global_joint in enumerate(cmd.name):

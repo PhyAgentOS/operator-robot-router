@@ -1,24 +1,45 @@
 # -*- mode: python ; coding: utf-8 -*-
-a = Analysis(
-    ['robot_router_entry.py'],
-    pathex=['../src'],
-    binaries=[],
-    datas=[],
-    hiddenimports=['forge_robot_router'],
+
+from pathlib import Path
+
+from PyInstaller.utils.hooks import collect_all
+
+PROJECT_DIR = Path(SPEC).resolve().parent.parent
+SRC_DIR = PROJECT_DIR / "src"
+datas = []
+binaries = []
+hiddenimports = ["pyarrow", "numpy", "yaml", "forge_robot_router"]
+
+for package in ("dora", "forge_msgs"):
+    package_datas, package_binaries, package_hiddenimports = collect_all(
+        package,
+        include_py_files=True,
+    )
+    datas.extend(package_datas)
+    binaries.extend(package_binaries)
+    hiddenimports.extend(package_hiddenimports)
+
+analysis = Analysis(
+    [str(PROJECT_DIR / "scripts" / "robot_router_entry.py")],
+    pathex=[str(SRC_DIR)],
+    binaries=list(dict.fromkeys(binaries)),
+    datas=list(dict.fromkeys(datas)),
+    hiddenimports=list(dict.fromkeys(hiddenimports)),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
     excludes=[],
     noarchive=False,
+    optimize=0,
 )
-pyz = PYZ(a.pure)
+pyz = PYZ(analysis.pure)
 exe = EXE(
     pyz,
-    a.scripts,
-    a.binaries,
-    a.datas,
+    analysis.scripts,
+    analysis.binaries,
+    analysis.datas,
     [],
-    name='robot_router',
+    name="robot_router",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

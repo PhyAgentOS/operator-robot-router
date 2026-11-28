@@ -53,15 +53,6 @@ wheels = [
 ]
 
 [[package]]
-name = "forge-common"
-version = "2.1.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/b3/ec/3883892d8914185523b94087d8e056dccb51ad6be7ba363ea3f33b336b51/forge_common-2.1.0.tar.gz", hash = "sha256:e7a5e12d2f861db8ca487acce4e4187c579de3433416ed6548fbd82359af7ca5", size = 18268, upload-time = "2026-09-08T14:23:52.11Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a4/e7/cbd3cce386e9453cc12b5f28dac8b4518485c07540160ff64cfcdb74a554/forge_common-2.1.0-py3-none-any.whl", hash = "sha256:a9483887637131407499003479d860c2241c260dbd5588b9cc498e0e418de58d", size = 20866, upload-time = "2026-09-08T14:23:51.34Z" },
-]
-
-[[package]]
 name = "forge-msgs"
 version = "2.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -82,7 +73,6 @@ version = "2.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "dora-rs" },
-    { name = "forge-common" },
     { name = "forge-msgs" },
     { name = "pyarrow" },
     { name = "pyyaml" },
@@ -100,7 +90,6 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "dora-rs", specifier = ">=1.0.1,<2" },
-    { name = "forge-common", specifier = ">=2.1.0,<3" },
     { name = "forge-msgs", specifier = ">=2.1.0,<3" },
     { name = "pyarrow", specifier = ">=14.0" },
     { name = "pyyaml", specifier = ">=6.0" },

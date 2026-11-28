@@ -1,0 +1,84 @@
+# Example configuration for forge-robot-router (v2.0.0).
+# Start with: forge-robot-router --config config.example.yaml
+
+# Required non-empty mapping of sub-robot identifier -> SubRobotConfig.
+# Insertion order of sub_robots and each sub-robot's joint_map defines the
+# global joint order in the aggregated proprio_state output.
+sub_robots:
+  right_arm:
+    # Required Dora input port carrying this sub-robot's forge_msgs.JointState.
+    # Must not collide with any other state_input, action_inputs, or image_routes key.
+    state_input: right_arm/state
+
+    # Required Dora output port receiving sparse forge_msgs.JointCommand messages
+    # for joints owned by this sub-robot.
+    # Must not collide with proprio_output, other action_output ports, or image_routes values.
+    action_output: right_arm/action
+
+    # Required (either joint_map OR joints must be provided):
+    # Mapping from sub-robot local joint name -> global proprio_state joint name.
+    # Global joint names must be unique across all sub_robots.
+    joint_map:
+      joint1: right_joint1
+      joint2: right_joint2
+      joint3: right_joint3
+      joint4: right_joint4
+      joint5: right_joint5
+      joint6: right_joint6
+      ee_joint: right_ee_joint
+
+  left_arm:
+    state_input: left_arm/state
+    action_output: left_arm/action
+    joint_map:
+      joint1: left_joint1
+      joint2: left_joint2
+      joint3: left_joint3
+      joint4: left_joint4
+      joint5: left_joint5
+      joint6: left_joint6
+      ee_joint: left_ee_joint
+
+  # --- Optional shorthand: identity joint mapping using `joints` ---
+  # When local and global joint names are identical, `joints` may be used instead
+  # of `joint_map` (creates `{joint: joint for joint in joints}`):
+  # torso:
+  #   state_input: torso/state
+  #   action_output: torso/action
+  #   joints:
+  #     - torso_lift
+  #     - torso_pan
+
+# Optional explicit list of Dora input port IDs carrying global forge_msgs.JointCommand.
+# Defaults to ["action"]. Must be non-empty and unique.
+action_inputs:
+  - action
+
+# Optional boolean: when true (default), also accept any Dora input whose ID is
+# "action" or starts with "action/" (for example "action/right_arm").
+allow_prefix_action_inputs: true
+
+# Optional Dora output port ID for the aggregated forge_msgs.JointState.
+# Defaults to "proprio_state".
+proprio_output: proprio_state
+
+# Optional boolean: when true (default), publish proprio_state only when every
+# configured sub-robot has a fresh sample within max_sub_robot_stale_ms.
+# When false, publish the subset of currently fresh sub-robots.
+require_all_sub_robots_before_publish: true
+
+# Optional non-negative finite float: per sub-robot staleness budget in milliseconds
+# (inclusive boundary). Defaults to 500.0.
+max_sub_robot_stale_ms: 500.0
+
+# Optional mapping of Dora input port ID -> Dora output port ID for zero-copy
+# Arrow payload forwarding (color images, depth frames, etc., preserving metadata).
+# Defaults to {}. Note: `image_forward` is accepted as a legacy alias (mutually
+# exclusive with `image_routes`).
+image_routes:
+  cam_primary/color: image/primary
+  cam_primary/depth: depth/primary
+  cam_right_wrist/color: image/right_wrist
+  cam_right_wrist/depth: depth/right_wrist
+  cam_left_wrist/color: image/left_wrist
+  cam_left_wrist/depth: depth/left_wrist

@@ -166,3 +166,26 @@ def test_unused_sub_robot_never_receives_a_command(
     routes = handler.route_command(command)
 
     assert set(routes) == {"right_piper/action"}
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize("channel", ["position", "velocity", "effort", "kp", "kd"])
+def test_non_finite_command_channels_are_rejected(
+    action_handler: ActionHandler,
+    channel: str,
+    bad_value: float,
+) -> None:
+    kwargs = {
+        "name": ["right_joint1", "left_joint1"],
+        "mode": "hybrid",
+        "position": [0.1, 0.2],
+        "velocity": [0.0, 0.0],
+        "effort": [0.0, 0.0],
+        "kp": [10.0, 10.0],
+        "kd": [1.0, 1.0],
+    }
+    kwargs[channel] = [0.1, bad_value]
+    command = JointCommand.model_construct(**kwargs)
+
+    with pytest.raises(ValueError, match="non-finite"):
+        action_handler.route_command(command)

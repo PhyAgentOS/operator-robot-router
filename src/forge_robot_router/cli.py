@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import logging
 from collections.abc import Sequence
 
 from .config import load_config
@@ -19,6 +20,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Path to the robot router YAML config",
     )
     args = parser.parse_args(argv)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
     return run_dora_router_node(load_config(args.config))
 
 

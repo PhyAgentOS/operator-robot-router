@@ -43,10 +43,12 @@ cam_primary/depth  ────────────────────�
 - `image_routes` 中登记的 `<output_id>`（如 `image/primary`、`depth/primary`）：与输入边完全
   相同的 Arrow 对象，并保留 `metadata`。
 
-`STOP` / `ERROR` 事件会干净地结束节点循环；畸形或未知负载只记录日志并跳过，不会终止
-Dataflow。
+`STOP` 事件正常退出（退出码 `0`），`ERROR` 事件以退出码 `1` 结束循环；子机器人 `state_input` 收到
+`INPUT_CLOSED` 时立即驱逐缓存样本；畸形或未知输入负载只记录日志并跳过，不会终止 Dataflow。
 
 ## 配置
+
+完整字段说明与示例参见 [config.example.yaml](config.example.yaml)。
 
 ```yaml
 sub_robots:
@@ -138,7 +140,7 @@ uv run ruff check .
 
 ## 2.0 版本说明
 
-- Forge 2 依赖基线：`dora-rs>=1.0.1,<2`、`forge-msgs>=2.1.0,<3`、`forge-common>=2.1.0,<3`。
+- Forge 2 依赖基线：`dora-rs>=1.0.1,<2`、`forge-msgs>=2.1.0,<3`、`pyarrow>=14.0`、`pyyaml>=6.0`。
 - 相对 1.x 新增：`velocity` / `effort` 聚合透传、任意 `action/*` 输入、中英双语文档。
 - 真机验收（双 Piper 真机 Dataflow）不在本单元测试覆盖范围内。
 

@@ -1,16 +1,17 @@
 """``proprio_state`` aggregation for the Forge robot router.
 
-M1 section 2.1 channel invariant: every aggregated channel is either empty (``[]``) or
-carries exactly ``len(name)`` floats, as required by ``forge_msgs.JointState``.
+Channel invariant: every aggregated channel is either empty (``[]``) or carries
+exactly ``len(name)`` finite floats, as required by ``forge_msgs.JointState``.
 
-* every active sub-robot omits a channel -> keep ``[]`` so downstream consumers such as
-  ``KinematicTreeBuffer`` can finite-difference the positions themselves;
+* every active sub-robot omits an optional channel -> keep ``[]`` so downstream
+  consumers such as ``KinematicTreeBuffer`` can finite-difference positions;
 * every active sub-robot provides a channel -> emit it in aggregated ``name`` order;
-* heterogeneous mix -> fill the missing joints with ``0.0`` so the array stays aligned.
+* heterogeneous mix -> fill missing optional channels with ``0.0`` for alignment.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
@@ -44,7 +45,7 @@ def _aggregate_channel(
     channel_of: Callable[[JointState], Sequence[float]],
     names: Sequence[str],
 ) -> list[float]:
-    """Aggregate one channel across the active sub-robots (M1 section 2.1)."""
+    """Aggregate one channel across the active sub-robots."""
 
     values: dict[str, float] = {}
     provided = False
@@ -71,17 +72,30 @@ def _efforts(state: JointState) -> Sequence[float]:
     return state.effort
 
 
-def _require_mapped_joints(sub_robot: SubRobotConfig, state: JointState) -> None:
+def _validate_state_sample(sub_robot: SubRobotConfig, state: JointState) -> None:
     provided = set(state.name)
-    missing: list[str] = []
-    for local_joint in sub_robot.local_joint_names:
-        if local_joint not in provided:
-            missing.append(local_joint)
+    missing = [
+        local_joint
+        for local_joint in sub_robot.local_joint_names
+        if local_joint not in provided
+    ]
     if missing:
         raise ValueError(
             f"JointState from sub robot {sub_robot.sub_robot_id!r} is missing mapped "
             f"joints: {missing}"
         )
+    if not state.position:
+        raise ValueError(
+            f"JointState from sub robot {sub_robot.sub_robot_id!r} must include "
+            "non-empty position values"
+        )
+    for channel_name in ("position", "velocity", "effort"):
+        channel = getattr(state, channel_name)
+        if any(not math.isfinite(float(value)) for value in channel):
+            raise ValueError(
+                f"JointState.{channel_name} from sub robot "
+                f"{sub_robot.sub_robot_id!r} contains non-finite value"
+            )
 
 
 class StateHandler:
@@ -92,9 +106,14 @@ class StateHandler:
         self._samples: dict[str, _Sample] = {}
 
     def has_sample(self, sub_robot_id: str) -> bool:
-        """Return whether ``sub_robot_id`` has delivered at least one sample."""
+        """Return whether ``sub_robot_id`` currently holds a cached sample."""
 
         return sub_robot_id in self._samples
+
+    def evict(self, sub_robot_id: str) -> None:
+        """Evict cached sample for ``sub_robot_id`` (e.g. on INPUT_CLOSED)."""
+
+        self._samples.pop(sub_robot_id, None)
 
     def reset(self) -> None:
         """Forget every cached sample (for example after a dataflow restart)."""
@@ -109,7 +128,7 @@ class StateHandler:
         sub_robot = self._config.sub_robots.get(sub_robot_id)
         if sub_robot is None:
             raise ValueError(f"unknown sub_robot_id: {sub_robot_id!r}")
-        _require_mapped_joints(sub_robot, state)
+        _validate_state_sample(sub_robot, state)
         self._samples[sub_robot_id] = _Sample(state=state, received_mono_ns=now_ns)
 
         active = self._active_sub_robots(now_ns)
