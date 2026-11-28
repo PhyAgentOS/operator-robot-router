@@ -45,6 +45,8 @@ class ActionHandler:
                 non-finite channel values.
         """
 
+        if len(set(cmd.name)) != len(cmd.name):
+            raise ValueError("JointCommand contains duplicate joint names")
         unknown = sorted({name for name in cmd.name if name not in self._owners})
         if unknown:
             raise ValueError(f"JointCommand targets unknown joints: {unknown}")

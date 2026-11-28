@@ -73,6 +73,11 @@ def _efforts(state: JointState) -> Sequence[float]:
 
 
 def _validate_state_sample(sub_robot: SubRobotConfig, state: JointState) -> None:
+    if len(set(state.name)) != len(state.name):
+        raise ValueError(
+            f"JointState from sub robot {sub_robot.sub_robot_id!r} contains duplicate "
+            "joint names"
+        )
     provided = set(state.name)
     missing = [
         local_joint

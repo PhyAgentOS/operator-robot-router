@@ -361,6 +361,28 @@ def test_root_config_example_yaml_loads_cleanly() -> None:
     assert "cam_primary/color" in config.image_routes
 
 
+def test_stream_routes_alias_parses_and_enforces_mutual_exclusivity(
+    dual_piper_settings: dict[str, Any],
+) -> None:
+    base = {k: v for k, v in dual_piper_settings.items() if k != "image_routes"}
+    config = router_config_from_mapping(
+        {**base, "stream_routes": {"lidar/points": "points/primary", "imu/raw": "imu"}}
+    )
+    assert config.image_routes == {
+        "lidar/points": "points/primary",
+        "imu/raw": "imu",
+    }
+
+    with pytest.raises(ValueError, match="mutually exclusive"):
+        router_config_from_mapping(
+            {
+                **base,
+                "image_routes": {"cam/color": "image/color"},
+                "stream_routes": {"lidar/points": "points/primary"},
+            }
+        )
+
+
 @pytest.mark.parametrize(
     "override",
     [

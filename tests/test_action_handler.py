@@ -189,3 +189,19 @@ def test_non_finite_command_channels_are_rejected(
 
     with pytest.raises(ValueError, match="non-finite"):
         action_handler.route_command(command)
+
+
+def test_duplicate_joint_names_in_single_command_frame_are_rejected(
+    action_handler: ActionHandler,
+) -> None:
+    duplicated = JointCommand.model_construct(
+        name=["right_joint1", "right_joint1"],
+        mode="position",
+        position=[0.1, 0.2],
+        velocity=[],
+        effort=[],
+        kp=[],
+        kd=[],
+    )
+    with pytest.raises(ValueError, match="duplicate joint names"):
+        action_handler.route_command(duplicated)

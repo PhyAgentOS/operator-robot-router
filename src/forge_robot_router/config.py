@@ -28,6 +28,7 @@ _ROOT_FIELDS = frozenset(
         "max_sub_robot_stale_ms",
         "image_routes",
         "image_forward",
+        "stream_routes",
         "allow_prefix_action_inputs",
     }
 )
@@ -321,14 +322,18 @@ def _action_inputs(raw: Any) -> tuple[str, ...]:
 
 
 def _image_routes(data: Mapping[str, Any]) -> dict[str, str]:
-    """Read ``image_routes``; ``image_forward`` is accepted as the legacy spelling."""
+    """Read ``image_routes`` (or aliases ``stream_routes`` / ``image_forward``)."""
 
-    routes = data.get("image_routes")
-    legacy = data.get("image_forward")
-    if routes is not None and legacy is not None:
-        raise ValueError("image_routes and image_forward are mutually exclusive")
-    if routes is None:
-        routes = legacy
+    present = [
+        key
+        for key in ("image_routes", "stream_routes", "image_forward")
+        if data.get(key) is not None
+    ]
+    if len(present) > 1:
+        raise ValueError(
+            "image_routes, stream_routes, and image_forward are mutually exclusive"
+        )
+    routes = data.get(present[0]) if present else None
     if routes is None:
         return {}
     if not isinstance(routes, Mapping):

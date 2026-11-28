@@ -277,3 +277,17 @@ def test_non_finite_state_channels_are_rejected_without_poisoning_cache(
     aggregated = state_handler.update_and_build("left_piper", _piper_state(10.0), 2)
     assert aggregated is not None
     assert aggregated.position[:7] == pytest.approx(_piper_positions(0.0))
+
+
+def test_duplicate_joint_names_in_single_state_frame_are_rejected(
+    state_handler: StateHandler,
+) -> None:
+    duplicated = JointState.model_construct(
+        name=[*LOCAL_JOINTS, "joint1"],
+        position=[*_piper_positions(0.0), 0.99],
+        velocity=[],
+        effort=[],
+    )
+    with pytest.raises(ValueError, match="duplicate joint names"):
+        state_handler.update_and_build("right_piper", duplicated, 0)
+    assert state_handler.has_sample("right_piper") is False

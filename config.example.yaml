@@ -63,8 +63,8 @@ require_all_sub_robots_before_publish: true
 # 单个子机器人状态样本的最大允许保鲜时间窗口，单位毫秒（可选有限非负浮点数，含边界，默认 500.0）。
 max_sub_robot_stale_ms: 500.0
 
-# 相机彩色图、深度图等 Arrow 载荷的零拷贝透传路由表（输入端口 ID -> 输出端口 ID，可选字典，默认 {}）。
-# 转发时直接透传底层 Arrow 缓冲区与事件 metadata，不触发重编码。同时兼容旧版别名字段 `image_forward`（不可与 `image_routes` 同时出现）。
+# 相机彩色图、深度图及任意传感器 Arrow 载荷的零拷贝透传路由表（输入端口 ID -> 输出端口 ID，可选字典，默认 {}）。
+# 转发时直接透传底层 Arrow 缓冲区与事件 metadata，不触发重编码。同时支持模态中立别名 `stream_routes` 及旧版别名 `image_forward`（三者互斥，不可同时填写）。
 image_routes:
   cam_primary/color: image/primary
   cam_primary/depth: depth/primary
