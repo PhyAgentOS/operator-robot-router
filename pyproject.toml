@@ -1,0 +1,46 @@
+[project]
+name = "forge-robot-router"
+version = "2.0.0"
+description = "Forge 2 Dora router: proprio_state aggregation, sparse action fan-out, image routes."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [
+    { name = "X-ERA" }
+]
+dependencies = [
+    "dora-rs>=1.0.1,<2",
+    "forge-msgs>=2.1.0,<3",
+    "pyarrow>=14.0",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+forge-robot-router = "forge_robot_router.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.14.0",
+]
+
+build = [
+    "pyinstaller>=6.18.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.17,<0.9.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["forge_robot_router"]
