@@ -10,6 +10,30 @@
 抓取、运动规划或视觉逻辑。真机、MuJoCo 数字孪生与轮式底盘的部署复用同一份二进制，只需替换
 其下方被路由的驱动节点。
 
+## 节点接口与接线
+
+按关节名汇总多台机器人的状态，再把全局关节命令拆分到各个机器人。关节映射、端口名和可选的透传数据流由配置决定。
+
+| 运行入口 | 输入 | 输出 | 常见上游类型 | 常见下游类型 |
+| --- | --- | --- | --- | --- |
+| `forge-robot-router` | `state_input`, `action`, `action/*`, 配置的透传输入 | `proprio_output`, `action_output`, 配置的透传输出 | 机器人 / 控制器 / 传感器 | 机器人 / 策略 / 显示节点 |
+
+命令定义 · [pyproject.toml](pyproject.toml) (`forge-robot-router`)
+
+端口定义 · [config.example.yaml](config.example.yaml) · [config.py](src/forge_robot_router/config.py) · [router_node.py](src/forge_robot_router/router_node.py)
+
+示例配置从 `right_arm/state` 等端口汇总出 `proprio_state`，再把 `action` 中的关节按名字拆分到 `right_arm/action` 或 `left_arm/action`。
+
+### Endpoint 注册与 Tool 映射
+
+本仓节点通过 Dora 端口接入，未注册 Forge ToolEndpoint。
+
+### 版本适用范围
+
+| 分支 | 运行环境 | 对应版本源码 |
+| --- | --- | --- |
+| `master` | Forge 2.x | [pyproject.toml](pyproject.toml) · [接口实现](src/forge_robot_router/router_node.py) |
+
 ## 架构
 
 ```text
