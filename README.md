@@ -12,6 +12,30 @@ fan-out and zero-copy image/depth forwarding, and nothing else: no grasp, motion
 vision logic is allowed here. Every deployment (real robot, MuJoCo twin, wheeled base) reuses
 the same binary and only swaps the nodes below it.
 
+## Node interfaces and wiring
+
+Join the state of several robots into one named joint vector and split commands back to each robot. The profile defines the joint maps, port IDs and optional stream forwarding.
+
+| Entry point | Inputs | Outputs | Typical upstream | Typical downstream |
+| --- | --- | --- | --- | --- |
+| `forge-robot-router` | `state_input`, `action`, `action/*`, configured stream inputs | `proprio_output`, `action_output`, configured stream outputs | robot / controller / sensor | robot / policy / viewer |
+
+Declared commands · [pyproject.toml](pyproject.toml) (`forge-robot-router`)
+
+Port definitions · [config.example.yaml](config.example.yaml) · [config.py](src/forge_robot_router/config.py) · [router_node.py](src/forge_robot_router/router_node.py)
+
+In the example configuration, `right_arm/state` feeds the aggregate `proprio_state`. Commands arriving on `action` are split by joint name onto `right_arm/action` or `left_arm/action`.
+
+### Endpoints and Tool bindings
+
+This node has no Forge ToolEndpoint registration. Its Dora ports are the integration surface.
+
+### Version lines
+
+| Branch | Runtime family | Source for this line |
+| --- | --- | --- |
+| `master` | Forge 2.x | [pyproject.toml](pyproject.toml) · [interface](src/forge_robot_router/router_node.py) |
+
 ## Architecture
 
 ```text
